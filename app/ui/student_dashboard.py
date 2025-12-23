@@ -4,7 +4,7 @@ from collections import deque
 from dataclasses import dataclass
 from typing import Deque, List
 
-from PySide6.QtCore import Qt, QTimer, QRectF
+from PySide6.QtCore import Qt, QTimer, QRectF, QMargins
 from PySide6.QtGui import QFont, QPainter, QPen, QColor
 from PySide6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QLabel, QFrame, QTextEdit,
@@ -130,17 +130,22 @@ class TrendChart(QWidget):
         super().__init__()
         self.series = QLineSeries()
         self.series.setColor(QColor("#4F6BFF"))
+        self.series.setPen(QPen(QColor("#4F6BFF"), 2.2))
 
         chart = QChart()
         chart.legend().hide()
         chart.setBackgroundVisible(False)
-        chart.setPlotAreaBackgroundVisible(False)
+        chart.setPlotAreaBackgroundVisible(True)
+        chart.setPlotAreaBackgroundBrush(QColor("#FFFFFF"))
+        chart.setBackgroundRoundness(0)
+        chart.setMargins(QMargins(0, 0, 0, 0))
         chart.addSeries(self.series)
 
         self.ax_x = QValueAxis()
         self.ax_x.setRange(0, 60)
         self.ax_x.setLabelsVisible(False)
         self.ax_x.setGridLineVisible(False)
+        self.ax_x.setLineVisible(False)
 
         self.ax_y = QValueAxis()
         self.ax_y.setRange(0, 100)
@@ -151,6 +156,7 @@ class TrendChart(QWidget):
         self.ax_y.setMinorGridLineVisible(False)
         self.ax_y.setGridLineColor(QColor("#E5E7EB"))
         self.ax_y.setLabelsColor(QColor("#6B7280"))
+        self.ax_y.setLinePenColor(QColor("#E5E7EB"))
 
         chart.addAxis(self.ax_x, Qt.AlignBottom)
         chart.addAxis(self.ax_y, Qt.AlignLeft)
@@ -169,7 +175,7 @@ class TrendChart(QWidget):
         self.lbl_title.setStyleSheet("color:#111827; font-weight:700; font-size: 11px;")
         root.addWidget(self.lbl_title)
 
-        self.view.setMinimumHeight(70)
+        self.view.setMinimumHeight(90)
         root.addWidget(self.view)
 
     def set_title(self, title: str):
