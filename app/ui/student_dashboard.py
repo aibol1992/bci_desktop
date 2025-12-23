@@ -33,14 +33,14 @@ def hline(color="#E5E7EB") -> QFrame:
     return f
 
 
-def card(bg="#FFFFFF", radius=18) -> QFrame:
+def card(bg="#FFFFFF", radius=18, border="1px solid rgba(0,0,0,0.04)") -> QFrame:
     f = QFrame()
     f.setObjectName("Card")
     f.setStyleSheet(f"""
         QFrame#Card {{
             background: {bg};
             border-radius: {radius}px;
-            border: 1px solid rgba(0,0,0,0.04);
+            border: {border};
         }}
         QLabel{{ background: transparent; }}
     """)
@@ -70,7 +70,7 @@ class CircularGauge(QWidget):
         super().__init__()
         self.accent = accent
         self.value = 0.0
-        self.setFixedSize(150, 150)
+        self.setFixedSize(120, 120)
 
     def set_value(self, v01: float):
         self.value = max(0.0, min(1.0, float(v01)))
@@ -81,41 +81,41 @@ class CircularGauge(QWidget):
         p.setRenderHint(QPainter.Antialiasing)
         p.fillRect(self.rect(), Qt.transparent)
 
-        rect = QRectF(12, 12, self.width() - 24, self.height() - 24)
+        rect = QRectF(10, 10, self.width() - 20, self.height() - 20)
 
         base = QPen(QColor("#E5E7EB"))
-        base.setWidth(14)
+        base.setWidth(10)
         base.setCapStyle(Qt.RoundCap)
         p.setPen(base)
         p.drawArc(rect, 90 * 16, -360 * 16)
 
         prog = QPen(self.accent)
-        prog.setWidth(14)
+        prog.setWidth(10)
         prog.setCapStyle(Qt.RoundCap)
         p.setPen(prog)
         p.drawArc(rect, 90 * 16, int(-360 * 16 * self.value))
 
         p.setPen(QColor("#111827"))
-        f = QFont("Segoe UI", 20)
+        f = QFont("Segoe UI", 18)
         f.setBold(True)
         p.setFont(f)
         p.drawText(self.rect(), Qt.AlignCenter, f"{int(self.value*100)}%")
 
 
 def gauge_card(title: str, accent: QColor) -> tuple[QFrame, CircularGauge, QLabel]:
-    c = card(bg="#FFFFFF", radius=18)
-    c.setFixedSize(220, 190)
+    c = card(bg="#FFFFFF", radius=16, border="1px solid rgba(0,0,0,0.06)")
+    c.setFixedSize(160, 170)
 
     lay = QVBoxLayout(c)
-    lay.setContentsMargins(14, 12, 14, 12)
-    lay.setSpacing(8)
+    lay.setContentsMargins(12, 10, 12, 10)
+    lay.setSpacing(6)
 
     g = CircularGauge(accent)
     g.setSizePolicy(QSizePolicy.Fixed, QSizePolicy.Fixed)
     lay.addWidget(g, 0, Qt.AlignHCenter)
 
     t = QLabel(title.upper())
-    t.setStyleSheet("color:#6B7280; font-weight:800; letter-spacing: 1px;")
+    t.setStyleSheet("color:#6B7280; font-weight:800; letter-spacing: 0.6px; font-size: 10px;")
     t.setAlignment(Qt.AlignHCenter)
     lay.addWidget(t)
 
@@ -129,6 +129,7 @@ class TrendChart(QWidget):
     def __init__(self, title: str):
         super().__init__()
         self.series = QLineSeries()
+        self.series.setColor(QColor("#4F6BFF"))
 
         chart = QChart()
         chart.legend().hide()
@@ -148,6 +149,8 @@ class TrendChart(QWidget):
         self.ax_y.setLabelFormat("%d")
         self.ax_y.setGridLineVisible(True)
         self.ax_y.setMinorGridLineVisible(False)
+        self.ax_y.setGridLineColor(QColor("#E5E7EB"))
+        self.ax_y.setLabelsColor(QColor("#6B7280"))
 
         chart.addAxis(self.ax_x, Qt.AlignBottom)
         chart.addAxis(self.ax_y, Qt.AlignLeft)
@@ -163,10 +166,10 @@ class TrendChart(QWidget):
         root.setSpacing(6)
 
         self.lbl_title = QLabel(title)
-        self.lbl_title.setStyleSheet("color:#111827; font-weight:800;")
+        self.lbl_title.setStyleSheet("color:#111827; font-weight:700; font-size: 11px;")
         root.addWidget(self.lbl_title)
 
-        self.view.setMinimumHeight(85)
+        self.view.setMinimumHeight(70)
         root.addWidget(self.view)
 
     def set_title(self, title: str):
@@ -225,40 +228,56 @@ class StudentDashboard(QWidget):
         # ✅ Light theme like reference
         self.setStyleSheet("""
             QWidget{
-                background: #F2F3F5;
+                background: #F5F5F7;
                 font-family: "Segoe UI";
             }
             QLabel{ background: transparent; }
         """)
 
         root = QVBoxLayout(self)
-        root.setContentsMargins(16, 14, 16, 14)
-        root.setSpacing(14)
+        root.setContentsMargins(18, 16, 18, 16)
+        root.setSpacing(16)
 
         # Header (gradient)
         header = QFrame()
         header.setMinimumHeight(120)
         header.setStyleSheet("""
             QFrame{
-                border-radius: 22px;
+                border-radius: 18px;
                 background: qlineargradient(x1:0, y1:0, x2:1, y2:0,
                                             stop:0 #9AA7FF, stop:0.55 #B58BFF, stop:1 #F5A3C7);
             }
             QLabel{ color: white; }
         """)
-        shadow(header, blur=22, y=6)
+        shadow(header, blur=20, y=6)
 
-        hl = QVBoxLayout(header)
-        hl.setContentsMargins(22, 18, 22, 18)
-        hl.setSpacing(6)
+        hl = QHBoxLayout(header)
+        hl.setContentsMargins(20, 18, 20, 18)
+        hl.setSpacing(12)
+
+        self.lbl_icon = QLabel("🧠")
+        self.lbl_icon.setFixedSize(38, 38)
+        self.lbl_icon.setAlignment(Qt.AlignCenter)
+        self.lbl_icon.setStyleSheet("""
+            QLabel{
+                background: rgba(255,255,255,0.25);
+                border-radius: 19px;
+                font-size: 18px;
+            }
+        """)
+        hl.addWidget(self.lbl_icon, 0, Qt.AlignTop)
+
+        header_text = QVBoxLayout()
+        header_text.setSpacing(4)
 
         self.lbl_title = QLabel()
         self.lbl_title.setFont(QFont("Segoe UI", 28, QFont.Bold))
         self.lbl_subtitle = QLabel()
         self.lbl_subtitle.setStyleSheet("color: rgba(255,255,255,0.88);")
         self.lbl_subtitle.setFont(QFont("Segoe UI", 10))
-        hl.addWidget(self.lbl_title)
-        hl.addWidget(self.lbl_subtitle)
+        header_text.addWidget(self.lbl_title)
+        header_text.addWidget(self.lbl_subtitle)
+        hl.addLayout(header_text)
         root.addWidget(header)
 
         # Main row: left block + right block
@@ -280,11 +299,11 @@ class StudentDashboard(QWidget):
         left.addLayout(top)
 
         # Student info (two small cards inside one block like ref)
-        info_block = card(bg="#FFFFFF", radius=18)
-        info_block.setFixedWidth(340)
+        info_block = card(bg="#FFFFFF", radius=16, border="1px solid rgba(0,0,0,0.06)")
+        info_block.setFixedWidth(360)
         ib = QVBoxLayout(info_block)
         ib.setContentsMargins(12, 12, 12, 12)
-        ib.setSpacing(10)
+        ib.setSpacing(12)
 
         # Row with 2 mini cards
         row = QHBoxLayout()
@@ -293,7 +312,7 @@ class StudentDashboard(QWidget):
 
         mini1 = QFrame()
         mini1.setStyleSheet("""
-            QFrame{ background:#F8FAFC; border:1px solid rgba(0,0,0,0.05); border-radius:14px; }
+            QFrame{ background:#FFFFFF; border:1px solid rgba(0,0,0,0.06); border-radius:12px; }
             QLabel{ color:#111827; }
         """)
         m1 = QVBoxLayout(mini1)
@@ -305,18 +324,18 @@ class StudentDashboard(QWidget):
         m1.addWidget(self.lbl_name)
 
         self.lbl_role = QLabel()
-        self.lbl_role.setStyleSheet("color:#6B7280;")
+        self.lbl_role.setStyleSheet("color:#6B7280; font-size: 10px;")
         m1.addWidget(self.lbl_role)
 
         self.lbl_sess = QLabel()
-        self.lbl_sess.setStyleSheet("color:#6B7280;")
+        self.lbl_sess.setStyleSheet("color:#6B7280; font-size: 10px;")
         m1.addWidget(self.lbl_sess)
 
         row.addWidget(mini1, 1)
 
         mini2 = QFrame()
         mini2.setStyleSheet("""
-            QFrame{ background:#F8FAFC; border:1px solid rgba(0,0,0,0.05); border-radius:14px; }
+            QFrame{ background:#FFFFFF; border:1px solid rgba(0,0,0,0.06); border-radius:12px; }
         """)
         m2 = QVBoxLayout(mini2)
         m2.setContentsMargins(12, 10, 12, 10)
@@ -327,7 +346,7 @@ class StudentDashboard(QWidget):
         m2.addWidget(self.lbl_conn)
 
         self.lbl_updates = QLabel()
-        self.lbl_updates.setStyleSheet("color:#6B7280;")
+        self.lbl_updates.setStyleSheet("color:#6B7280; font-size: 10px;")
         m2.addWidget(self.lbl_updates)
 
         row.addWidget(mini2, 1)
@@ -336,7 +355,7 @@ class StudentDashboard(QWidget):
 
         # Gauges (3 cards)
         g_row = QHBoxLayout()
-        g_row.setSpacing(14)
+        g_row.setSpacing(12)
 
         g1_card, self.g_att, self.lbl_g_att = gauge_card("Attention", QColor("#22C55E"))
         g2_card, self.g_wl, self.lbl_g_wl = gauge_card("Workload", QColor("#3B82F6"))
@@ -349,10 +368,10 @@ class StudentDashboard(QWidget):
         top.addLayout(g_row, 1)
 
         # --- Trends big card (no mini cards) ---
-        trends = card(bg="#FFFFFF", radius=18)
+        trends = card(bg="#FFFFFF", radius=16, border="1px solid rgba(0,0,0,0.06)")
         tl = QVBoxLayout(trends)
-        tl.setContentsMargins(18, 16, 18, 16)
-        tl.setSpacing(12)
+        tl.setContentsMargins(16, 14, 16, 14)
+        tl.setSpacing(10)
 
         self.lbl_trends = QLabel()
         self.lbl_trends.setFont(QFont("Segoe UI", 11, QFont.Bold))
@@ -370,13 +389,18 @@ class StudentDashboard(QWidget):
         left.addWidget(trends, 1)
 
         # --- Right: Insights card ---
-        rec = card(bg="#FFFFFF", radius=18)
+        rec = card(bg="#FFFFFF", radius=16, border="1px solid rgba(0,0,0,0.06)")
         rl = QVBoxLayout(rec)
-        rl.setContentsMargins(18, 16, 18, 16)
+        rl.setContentsMargins(16, 14, 16, 14)
         rl.setSpacing(10)
 
         head = QHBoxLayout()
-        head.setSpacing(8)
+        head.setSpacing(10)
+
+        self.lbl_rec_icon = QLabel("🚨")
+        self.lbl_rec_icon.setFixedWidth(22)
+        self.lbl_rec_icon.setAlignment(Qt.AlignCenter)
+        head.addWidget(self.lbl_rec_icon)
 
         self.lbl_rec_title = QLabel()
         self.lbl_rec_title.setFont(QFont("Segoe UI", 11, QFont.Bold))
@@ -386,7 +410,7 @@ class StudentDashboard(QWidget):
         head.addStretch(1)
 
         self.lbl_state = QLabel()
-        self.lbl_state.setStyleSheet("color:#DC2626; font-weight:900;")
+        self.lbl_state.setStyleSheet("color:#EF4444; font-weight:800; font-size: 10px;")
         head.addWidget(self.lbl_state)
 
         rl.addLayout(head)
@@ -395,12 +419,12 @@ class StudentDashboard(QWidget):
         self.rec_box.setReadOnly(True)
         self.rec_box.setStyleSheet("""
             QTextEdit{
-                background: #EEF2FF;
-                border: 1px solid rgba(59,130,246,0.25);
-                border-radius: 16px;
-                padding: 12px;
+                background: #F5F3FF;
+                border: 1px solid rgba(99,102,241,0.18);
+                border-radius: 14px;
+                padding: 10px;
                 color: #111827;
-                font-size: 11px;
+                font-size: 10px;
             }
         """)
         self.rec_box.setText("")
@@ -412,14 +436,17 @@ class StudentDashboard(QWidget):
         self.alert = QFrame()
         self.alert.setStyleSheet("""
             QFrame{
-                background: #F7E7C6;
-                border: 1px solid rgba(0,0,0,0.06);
-                border-radius: 14px;
+                background: #FBEFD4;
+                border: 1px solid rgba(245,158,11,0.25);
+                border-radius: 12px;
             }
-            QLabel{ color:#C56A00; font-weight:900; }
+            QLabel{ color:#D97706; font-weight:800; }
         """)
         al = QHBoxLayout(self.alert)
-        al.setContentsMargins(14, 10, 14, 10)
+        al.setContentsMargins(12, 8, 12, 8)
+        self.lbl_alert_icon = QLabel("⚠️")
+        self.lbl_alert_icon.setFixedWidth(22)
+        al.addWidget(self.lbl_alert_icon)
         self.lbl_alert = QLabel()
         al.addWidget(self.lbl_alert)
         root.addWidget(self.alert)
@@ -428,10 +455,10 @@ class StudentDashboard(QWidget):
     def set_connected(self, ok: bool):
         self.state.connected = bool(ok)
         if ok:
-            self.lbl_conn.setText(self.i18n.tr("status.connected"))
+            self.lbl_conn.setText(f"🔗 {self.i18n.tr('status.connected')}")
             self.lbl_conn.setStyleSheet("color:#16A34A; font-weight:900;")
         else:
-            self.lbl_conn.setText(self.i18n.tr("status.disconnected"))
+            self.lbl_conn.setText(f"🔗 {self.i18n.tr('status.disconnected')}")
             self.lbl_conn.setStyleSheet("color:#DC2626; font-weight:900;")
 
     def update_from_met(self, met_list: list):
@@ -458,7 +485,7 @@ class StudentDashboard(QWidget):
         self.dr_hist.append(drowsy * 100.0)
 
         self.state.updates += 1
-        self.lbl_updates.setText(self.i18n.tr("updates", n=self.state.updates))
+        self.lbl_updates.setText(f"• {self.i18n.tr('updates', n=self.state.updates)}")
 
         # charts
         self.ch_att.set_points(list(self.att_hist)[-60:])
@@ -506,11 +533,11 @@ class StudentDashboard(QWidget):
         self.lbl_role.setText(self.i18n.tr("dash.role", role=self.i18n.tr("role.student")))
         self.lbl_sess.setText(self.i18n.tr("session", sec=self.state.seconds))
         self.lbl_conn.setText(
-            self.i18n.tr("status.connected")
+            f"🔗 {self.i18n.tr('status.connected')}"
             if self.state.connected
-            else self.i18n.tr("status.disconnected")
+            else f"🔗 {self.i18n.tr('status.disconnected')}"
         )
-        self.lbl_updates.setText(self.i18n.tr("updates", n=self.state.updates))
+        self.lbl_updates.setText(f"• {self.i18n.tr('updates', n=self.state.updates)}")
         self.lbl_trends.setText(self.i18n.tr("dash.trends"))
         self.lbl_rec_title.setText(self.i18n.tr("insights.title"))
         self.lbl_state.setText(self.i18n.tr(self._state_key))
