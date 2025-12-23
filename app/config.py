@@ -10,5 +10,6 @@ class AppConfig:
     client_id: str = os.getenv("EMOTIV_CLIENT_ID", "")
     client_secret: str = os.getenv("EMOTIV_CLIENT_SECRET", "")
     license_key: str = os.getenv("EMOTIV_LICENSE", "")
+    lang: str = os.getenv("APP_LANG", "en")
 
 CONFIG = AppConfig()

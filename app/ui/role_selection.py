@@ -4,6 +4,8 @@ from PySide6.QtWidgets import (
     QFrame, QMessageBox, QSizePolicy
 )
 
+from app.i18n.i18n import I18n
+
 # ---------- Card widget ----------
 class SelectCard(QFrame):
     clicked = Signal(str)
@@ -33,8 +35,8 @@ class SelectCard(QFrame):
         self.lbl_sub.setObjectName("cardSub")
 
         layout.addWidget(self.lbl_title)
-        if subtitle:
-            layout.addWidget(self.lbl_sub)
+        layout.addWidget(self.lbl_sub)
+        self.lbl_sub.setVisible(bool(subtitle))
 
         self.apply_style()
 
@@ -54,13 +56,21 @@ class SelectCard(QFrame):
         self.style().unpolish(self)
         self.style().polish(self)
 
+    def set_text(self, title: str, subtitle: str = ""):
+        self.title = title
+        self.subtitle = subtitle
+        self.lbl_title.setText(title)
+        self.lbl_sub.setText(subtitle)
+        self.lbl_sub.setVisible(bool(subtitle))
+
 
 # ---------- Screen ----------
 class RoleSelectionScreen(QWidget):
     proceed = Signal(dict)  # emits {"source":..., "role":...}
 
-    def __init__(self):
+    def __init__(self, i18n: I18n):
         super().__init__()
+        self.i18n = i18n
         self.selected_source = None
         self.selected_role = None
 
@@ -83,16 +93,36 @@ class RoleSelectionScreen(QWidget):
         header_l.setContentsMargins(18, 14, 18, 14)
         header_l.setSpacing(6)
 
-        title = QLabel("BCI Cognitive Monitoring System")
-        title.setAlignment(Qt.AlignCenter)
-        title.setObjectName("mainTitle")
+        self.lbl_title = QLabel()
+        self.lbl_title.setAlignment(Qt.AlignCenter)
+        self.lbl_title.setObjectName("mainTitle")
 
-        subtitle = QLabel("Select data source and user role to continue")
-        subtitle.setAlignment(Qt.AlignCenter)
-        subtitle.setObjectName("mainSubTitle")
+        self.lbl_subtitle = QLabel()
+        self.lbl_subtitle.setAlignment(Qt.AlignCenter)
+        self.lbl_subtitle.setObjectName("mainSubTitle")
 
-        header_l.addWidget(title)
-        header_l.addWidget(subtitle)
+        header_l.addWidget(self.lbl_title)
+        header_l.addWidget(self.lbl_subtitle)
+
+        lang_row = QHBoxLayout()
+        lang_row.setSpacing(8)
+        lang_row.setAlignment(Qt.AlignRight)
+
+        self.lbl_lang = QLabel()
+        self.lbl_lang.setObjectName("langLabel")
+        lang_row.addWidget(self.lbl_lang)
+
+        self.btn_lang_kz = QPushButton("KZ")
+        self.btn_lang_kz.setObjectName("langBtn")
+        self.btn_lang_ru = QPushButton("RU")
+        self.btn_lang_ru.setObjectName("langBtn")
+        self.btn_lang_en = QPushButton("EN")
+        self.btn_lang_en.setObjectName("langBtn")
+        lang_row.addWidget(self.btn_lang_kz)
+        lang_row.addWidget(self.btn_lang_ru)
+        lang_row.addWidget(self.btn_lang_en)
+
+        header_l.addLayout(lang_row)
         panel_layout.addWidget(header)
 
         # Cards area container
@@ -108,8 +138,8 @@ class RoleSelectionScreen(QWidget):
         row1.setSpacing(18)
         row1.setAlignment(Qt.AlignCenter)
 
-        self.card_headset = SelectCard("headset", "EEG Headset", "Connect Emotiv device")
-        self.card_dataset = SelectCard("dataset", "Dataset", "Use offline recordings")
+        self.card_headset = SelectCard("headset", "", "")
+        self.card_dataset = SelectCard("dataset", "", "")
 
         self.card_headset.clicked.connect(self._on_select_source)
         self.card_dataset.clicked.connect(self._on_select_source)
@@ -123,8 +153,8 @@ class RoleSelectionScreen(QWidget):
         row2.setSpacing(18)
         row2.setAlignment(Qt.AlignCenter)
 
-        self.card_student = SelectCard("student", "Student", "Learner view")
-        self.card_teacher = SelectCard("teacher", "Teacher", "Monitoring dashboard")
+        self.card_student = SelectCard("student", "", "")
+        self.card_teacher = SelectCard("teacher", "", "")
 
         self.card_student.clicked.connect(self._on_select_role)
         self.card_teacher.clicked.connect(self._on_select_role)
@@ -139,7 +169,7 @@ class RoleSelectionScreen(QWidget):
         footer_l = QVBoxLayout(footer)
         footer_l.setContentsMargins(18, 10, 18, 10)
 
-        self.hint = QLabel("Please select an option from each section")
+        self.hint = QLabel()
         self.hint.setAlignment(Qt.AlignCenter)
         self.hint.setObjectName("hintText")
         footer_l.addWidget(self.hint)
@@ -147,7 +177,7 @@ class RoleSelectionScreen(QWidget):
         panel_layout.addWidget(footer)
 
         # Continue button
-        self.btn = QPushButton("Continue")
+        self.btn = QPushButton()
         self.btn.setObjectName("continueBtn")
         self.btn.setFixedWidth(180)
         self.btn.setFixedHeight(46)
@@ -179,6 +209,25 @@ class RoleSelectionScreen(QWidget):
         QLabel#mainSubTitle {
             color: rgba(255,255,255,0.88);
             font-size: 14px;
+        }
+
+        QLabel#langLabel {
+            color: rgba(255,255,255,0.92);
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        QPushButton#langBtn {
+            background: rgba(255,255,255,0.18);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            padding: 4px 8px;
+            font-size: 11px;
+            font-weight: 700;
+        }
+        QPushButton#langBtn:hover {
+            background: rgba(255,255,255,0.28);
         }
 
         QFrame#cardsWrap {
@@ -241,6 +290,12 @@ class RoleSelectionScreen(QWidget):
         }
         """)
 
+        self.btn_lang_kz.clicked.connect(lambda: self.i18n.set_lang("kz"))
+        self.btn_lang_ru.clicked.connect(lambda: self.i18n.set_lang("ru"))
+        self.btn_lang_en.clicked.connect(lambda: self.i18n.set_lang("en"))
+        self.i18n.language_changed.connect(self._apply_texts)
+        self._apply_texts()
+
     def _on_select_source(self, key: str):
         self.selected_source = key
         self.card_headset.set_selected(key == "headset")
@@ -259,6 +314,33 @@ class RoleSelectionScreen(QWidget):
 
     def _proceed(self):
         if not (self.selected_source and self.selected_role):
-            QMessageBox.warning(self, "Missing selection", "Please select both data source and role.")
+            QMessageBox.warning(
+                self,
+                self.i18n.tr("warning.missing_selection.title"),
+                self.i18n.tr("warning.missing_selection.body"),
+            )
             return
         self.proceed.emit({"source": self.selected_source, "role": self.selected_role})
+
+    def _apply_texts(self):
+        self.lbl_lang.setText(self.i18n.tr("lang.label"))
+        self.card_headset.set_text(
+            self.i18n.tr("source.headset"),
+            self.i18n.tr("source.headset.subtitle"),
+        )
+        self.card_dataset.set_text(
+            self.i18n.tr("source.dataset"),
+            self.i18n.tr("source.dataset.subtitle"),
+        )
+        self.card_student.set_text(
+            self.i18n.tr("role.student"),
+            self.i18n.tr("role.student.subtitle"),
+        )
+        self.card_teacher.set_text(
+            self.i18n.tr("role.teacher"),
+            self.i18n.tr("role.teacher.subtitle"),
+        )
+        self.hint.setText(self.i18n.tr("hint.select_both"))
+        self.btn.setText(self.i18n.tr("btn.continue"))
+        self.lbl_title.setText(self.i18n.tr("role_selection.title"))
+        self.lbl_subtitle.setText(self.i18n.tr("role_selection.subtitle"))

@@ -1,10 +1,14 @@
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QWidget, QVBoxLayout, QLabel, QPushButton, QTextEdit, QHBoxLayout, QFrame
 
+from app.i18n.i18n import I18n
 
 class CortexMonitorScreen(QWidget):
-    def __init__(self):
+    def __init__(self, i18n: I18n):
         super().__init__()
+        self.i18n = i18n
+        self._cortex_connected = False
+        self._headset_status_key = "monitor.headset.unknown"
 
         root = QVBoxLayout(self)
         root.setContentsMargins(18, 18, 18, 18)
@@ -17,17 +21,17 @@ class CortexMonitorScreen(QWidget):
         hl.setContentsMargins(16, 12, 16, 12)
         hl.setSpacing(6)
 
-        self.title = QLabel("Cortex & Headset Monitor")
+        self.title = QLabel()
         self.title.setObjectName("title")
         self.title.setAlignment(Qt.AlignLeft)
 
         status_row = QHBoxLayout()
         status_row.setSpacing(18)
 
-        self.lbl_cortex = QLabel("Cortex: ❌ Disconnected")
+        self.lbl_cortex = QLabel()
         self.lbl_cortex.setObjectName("status")
 
-        self.lbl_headset = QLabel("Headset: —")
+        self.lbl_headset = QLabel()
         self.lbl_headset.setObjectName("status")
 
         status_row.addWidget(self.lbl_cortex)
@@ -49,10 +53,10 @@ class CortexMonitorScreen(QWidget):
         btn_row = QHBoxLayout()
         btn_row.setSpacing(10)
 
-        self.btn_connect = QPushButton("Connect to Cortex")
+        self.btn_connect = QPushButton()
         self.btn_connect.setObjectName("btnPrimary")
 
-        self.btn_query = QPushButton("Query Headsets")
+        self.btn_query = QPushButton()
         self.btn_query.setObjectName("btnSecondary")
         self.btn_query.setEnabled(False)
 
@@ -119,12 +123,30 @@ class CortexMonitorScreen(QWidget):
         }
         """)
 
+        self.i18n.language_changed.connect(self._apply_texts)
+        self._apply_texts()
+
     def append(self, text: str):
         self.log.append(text)
 
     def set_cortex_connected(self, ok: bool):
-        self.lbl_cortex.setText("Cortex: ✅ Connected" if ok else "Cortex: ❌ Disconnected")
+        self._cortex_connected = bool(ok)
+        self._refresh_status()
         self.btn_query.setEnabled(ok)
 
-    def set_headset_status(self, text: str):
-        self.lbl_headset.setText(f"Headset: {text}")
+    def set_headset_status(self, status_key: str):
+        self._headset_status_key = status_key
+        self._refresh_status()
+
+    def _refresh_status(self):
+        cortex_key = "monitor.cortex.connected" if self._cortex_connected else "monitor.cortex.disconnected"
+        self.lbl_cortex.setText(self.i18n.tr(cortex_key))
+        self.lbl_headset.setText(
+            self.i18n.tr("monitor.headset", status=self.i18n.tr(self._headset_status_key))
+        )
+
+    def _apply_texts(self):
+        self.title.setText(self.i18n.tr("monitor.title"))
+        self.btn_connect.setText(self.i18n.tr("monitor.btn.connect"))
+        self.btn_query.setText(self.i18n.tr("monitor.btn.query"))
+        self._refresh_status()
