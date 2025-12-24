@@ -9,6 +9,7 @@ from app.services.cortex_client import CortexClient
 from app.ui.role_selection import RoleSelectionScreen
 from app.ui.cortex_monitor import CortexMonitorScreen
 from app.ui.student_dashboard import StudentDashboard
+from app.ui.teacher_dashboard import TeacherDashboard
 
 
 class MainWindow(QMainWindow):
@@ -33,10 +34,12 @@ class MainWindow(QMainWindow):
         self.role_screen = RoleSelectionScreen(self.i18n)
         self.monitor_screen = CortexMonitorScreen(self.i18n)
         self.student_dashboard = StudentDashboard(self.i18n, student_name="Student #5")
+        self.teacher_dashboard = TeacherDashboard(self.i18n)
 
         self.stack.addWidget(self.role_screen)
         self.stack.addWidget(self.monitor_screen)
         self.stack.addWidget(self.student_dashboard)
+        self.stack.addWidget(self.teacher_dashboard)
         self.stack.setCurrentWidget(self.role_screen)
 
         # -------------------------
@@ -118,6 +121,7 @@ class MainWindow(QMainWindow):
             self.monitor_screen.set_cortex_connected(ok)
             self.monitor_screen.append(self.i18n.tr("monitor.log.status", ok=ok))
             self.student_dashboard.set_connected(ok)
+            self.teacher_dashboard.set_connected(ok)
             return
 
         if event_type == "log":
@@ -200,12 +204,17 @@ class MainWindow(QMainWindow):
             self.monitor_screen.append(self.i18n.tr("monitor.log.waiting_met"))
             if self._role == "student":
                 self.stack.setCurrentWidget(self.student_dashboard)
+            if self._role == "teacher":
+                self.stack.setCurrentWidget(self.teacher_dashboard)
             return
 
         # ---- stream ----
         if event_type == "met":
             try:
-                self.student_dashboard.update_from_met(data)
+                if self._role == "student":
+                    self.student_dashboard.update_from_met(data)
+                if self._role == "teacher":
+                    self.teacher_dashboard.update_from_met(data)
             except Exception as e:
                 self.monitor_screen.append(
                     self.i18n.tr("monitor.log.dashboard_update_failed", error=e)
