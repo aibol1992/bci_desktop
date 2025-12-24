@@ -9,3 +9,6 @@ venv/
 .idea/
 .vscode/
 
+build/
+dist/
+BCI_Cognitive_Monitor.spec
