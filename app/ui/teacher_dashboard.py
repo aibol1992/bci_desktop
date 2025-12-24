@@ -1,6 +1,7 @@
 from __future__ import annotations
 
-from typing import List
+from collections import deque
+from typing import Deque, List
 
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QFont, QColor, QPainter
@@ -19,6 +20,10 @@ class TeacherDashboard(QWidget):
         self.i18n = i18n
         self._distribution_data: List[tuple[str, float, str]] = []
         self._status_items: List[tuple[QLabel, str]] = []
+        self._connected = False
+        self._alert_key = "teacher.alert.body"
+        self.att_hist: Deque[float] = deque(maxlen=120)
+        self.wl_hist: Deque[float] = deque(maxlen=120)
         self._build_ui()
         self._load_mock_data()
         self.i18n.language_changed.connect(self._apply_texts)
@@ -76,6 +81,33 @@ class TeacherDashboard(QWidget):
         header_text.addWidget(self.lbl_title)
         header_text.addWidget(self.lbl_subtitle)
         hl.addLayout(header_text)
+
+        hl.addStretch(1)
+
+        status_box = QFrame()
+        status_box.setStyleSheet("""
+            QFrame{
+                background: rgba(255,255,255,0.22);
+                border: 1px solid rgba(255,255,255,0.35);
+                border-radius: 14px;
+            }
+            QLabel{ color: white; }
+        """)
+        sb = QVBoxLayout(status_box)
+        sb.setContentsMargins(12, 8, 12, 8)
+        sb.setSpacing(2)
+
+        self.lbl_teacher_status_title = QLabel()
+        self.lbl_teacher_status_title.setStyleSheet("font-size: 9px; letter-spacing: 0.6px;")
+        self.lbl_teacher_status_title.setAlignment(Qt.AlignRight)
+        sb.addWidget(self.lbl_teacher_status_title)
+
+        self.lbl_teacher_status = QLabel()
+        self.lbl_teacher_status.setStyleSheet("font-weight: 800; font-size: 12px;")
+        self.lbl_teacher_status.setAlignment(Qt.AlignRight)
+        sb.addWidget(self.lbl_teacher_status)
+
+        hl.addWidget(status_box, 0, Qt.AlignTop)
         root.addWidget(header)
 
         main = QHBoxLayout()
@@ -217,6 +249,39 @@ class TeacherDashboard(QWidget):
         ]
         self._build_status_grid(status_data)
 
+    def set_connected(self, ok: bool):
+        self._connected = bool(ok)
+        self._apply_texts()
+
+    def update_from_met(self, met_list: list):
+        if not isinstance(met_list, (list, tuple)) or len(met_list) < 13:
+            return
+
+        attention = float(met_list[1]) if met_list[0] else 0.0
+        eng = float(met_list[3]) if met_list[2] else 0.0
+        rel = float(met_list[9]) if met_list[8] else 0.0
+
+        workload = eng
+        drowsy = rel
+
+        self.g_att.set_value(attention)
+        self.g_wl.set_value(workload)
+        self.g_focus.set_value(drowsy)
+
+        self.att_hist.append(attention * 100.0)
+        self.wl_hist.append(workload * 100.0)
+
+        self.ch_att.set_points(list(self.att_hist)[-60:])
+        self.ch_wl.set_points(list(self.wl_hist)[-60:])
+
+        if attention * 100 <= 30:
+            self._alert_key = "teacher.alert.low_attention"
+        elif drowsy * 100 >= 70:
+            self._alert_key = "teacher.alert.high_drowsy"
+        else:
+            self._alert_key = "teacher.alert.body"
+        self.lbl_alert.setText(self.i18n.tr(self._alert_key))
+
     def _render_distribution(self):
         self.dist_series.clear()
         for label_key, value, color in self._distribution_data:
@@ -264,11 +329,17 @@ class TeacherDashboard(QWidget):
         self.lbl_g_att.setText(self.i18n.tr("metric.attention").upper())
         self.lbl_g_wl.setText(self.i18n.tr("metric.workload").upper())
         self.lbl_g_focus.setText(self.i18n.tr("metric.drowsiness").upper())
+        self.lbl_teacher_status_title.setText(self.i18n.tr("teacher.status_title").upper())
+        self.lbl_teacher_status.setText(
+            self.i18n.tr("teacher.status.connected")
+            if self._connected
+            else self.i18n.tr("teacher.status.disconnected")
+        )
         self.ch_att.set_title(self.i18n.tr("teacher.attention_trend"))
         self.ch_wl.set_title(self.i18n.tr("teacher.workload_trend"))
         self.lbl_distribution.setText(self.i18n.tr("teacher.student_distribution"))
         self.lbl_status_title.setText(self.i18n.tr("teacher.student_status"))
-        self.lbl_alert.setText(self.i18n.tr("teacher.alert.body"))
+        self.lbl_alert.setText(self.i18n.tr(self._alert_key))
         self._render_distribution()
         for lbl, key in self._status_items:
             lbl.setText(self.i18n.tr(key))
