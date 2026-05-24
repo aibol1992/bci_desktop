@@ -164,9 +164,9 @@ class StudentDashboard(QWidget):
         left.setSpacing(14)
         main.addLayout(left, 3)
 
-        right = QVBoxLayout()
-        right.setSpacing(14)
-        main.addLayout(right, 2)
+        self.right_column = QVBoxLayout()
+        self.right_column.setSpacing(14)
+        main.addLayout(self.right_column, 2)
 
         # --- Top line (left): student info + gauges ---
         top = QHBoxLayout()
@@ -305,7 +305,7 @@ class StudentDashboard(QWidget):
         self.rec_box.setText("")
         rl.addWidget(self.rec_box, 1)
 
-        right.addWidget(rec, 1)
+        self.right_column.addWidget(rec, 1)
 
         # --- Bottom warning bar ---
         self.alert = QFrame()
@@ -335,6 +335,11 @@ class StudentDashboard(QWidget):
         else:
             self.lbl_conn.setText(f"🔗 {self.i18n.tr('status.disconnected')}")
             self.lbl_conn.setStyleSheet("color:#DC2626; font-weight:900;")
+
+    def set_recording_panel(self, panel: QWidget):
+        panel.setParent(self)
+        self.right_column.addWidget(panel, 0)
+        panel.hide()
 
     def update_from_met(self, met_list: list):
         if not isinstance(met_list, (list, tuple)) or len(met_list) < 13:

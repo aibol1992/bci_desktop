@@ -76,16 +76,22 @@ class CortexMonitorScreen(QWidget):
             border-radius: 14px;
         }
 
+        QFrame#header QLabel {
+            background: transparent;
+        }
+
         QLabel#title {
             color: white;
             font-size: 22px;
             font-weight: 900;
+            background: transparent;
         }
 
         QLabel#status {
             color: rgba(255,255,255,0.92);
             font-size: 13px;
             font-weight: 600;
+            background: transparent;
         }
 
         QTextEdit#log {

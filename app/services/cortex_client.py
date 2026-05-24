@@ -223,3 +223,20 @@ class CortexClient:
             "id": self._next_id(),
         }
         self.send(msg)
+
+    def close_session(self, session_id: str) -> None:
+        if not self.state.cortex_token:
+            raise RuntimeError("No cortexToken. Authorize first.")
+        if not session_id:
+            raise RuntimeError("No active session id.")
+        msg = {
+            "jsonrpc": "2.0",
+            "method": "updateSession",
+            "params": {
+                "cortexToken": self.state.cortex_token,
+                "session": session_id,
+                "status": "close",
+            },
+            "id": self._next_id(),
+        }
+        self.send(msg)
